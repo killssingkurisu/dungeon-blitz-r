@@ -4297,14 +4297,14 @@ export class LevelHandler {
             syncState?.syncAnchorToken ??
             0
         );
-        const enterWorldTransferToken = LevelConfig.isDungeonLevel(targetLevel) &&
+        const sharedDungeonAnchorToken = LevelConfig.isDungeonLevel(targetLevel) &&
             Number.isFinite(pendingSyncAnchorToken) &&
             pendingSyncAnchorToken > 0
             ? Math.round(pendingSyncAnchorToken)
-            : newToken;
+            : undefined;
         
         const pkt = WorldEnter.buildEnterWorldPacket(
-            enterWorldTransferToken,
+            newToken,
             0,
             oldLevelSpec.swf,
             hasOldCoord,
@@ -4329,9 +4329,9 @@ export class LevelHandler {
             previousSwf: oldLevelSpec.swf,
             targetLevel,
             targetSwf: levelSpec.swf,
-            transferToken: enterWorldTransferToken,
+            transferToken: newToken,
             allocatedTransferToken: newToken,
-            syncAnchorToken: pendingSyncAnchorToken > 0 ? Math.round(pendingSyncAnchorToken) : undefined,
+            syncAnchorToken: sharedDungeonAnchorToken,
             packetToken,
             effectivePreviousLevel,
             newHasCoord,

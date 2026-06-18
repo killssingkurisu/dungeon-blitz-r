@@ -529,9 +529,10 @@ function testBuildTransferSyncStateAllowsSameAccountDifferentCharacterPartyAncho
     assert.deepEqual(syncState.syncStartedRoomIds, [4]);
 }
 
-async function testPartyDungeonTransferEnterWorldUsesAnchorToken(): Promise<void> {
+async function testPartyDungeonTransferEnterWorldKeepsPlayerToken(): Promise<void> {
     const follower = createClient();
     follower.token = 7201;
+    follower.userId = 41;
     follower.character = createCharacter('GoblinFollower');
     follower.character.CurrentLevel = { name: 'NewbieRoad', x: 1421, y: 826 };
     follower.character.missions = {
@@ -547,6 +548,7 @@ async function testPartyDungeonTransferEnterWorldUsesAnchorToken(): Promise<void
 
     const leader = createClient();
     leader.token = 7200;
+    leader.userId = 42;
     leader.character = createCharacter('GoblinLeader');
     leader.currentLevel = 'GoblinRiverDungeon';
     leader.levelInstanceId = 'goblin-party-run';
@@ -580,8 +582,13 @@ async function testPartyDungeonTransferEnterWorldUsesAnchorToken(): Promise<void
     const enterWorldPacket = follower.sentPackets.find((packet: { id: number }) => packet.id === 0x21);
     assert.ok(enterWorldPacket, 'party dungeon transfer should send an enter-world packet');
     const decoded = parseEnterWorldLevelPacket(enterWorldPacket.payload);
-    assert.equal(decoded.transferToken, leader.token, 'party dungeon enter-world packet should use the anchor transfer token');
+    assert.equal(decoded.transferToken, 7202, 'party dungeon enter-world packet should keep the player transfer token');
     assert.equal(decoded.internalName, 'GoblinRiverDungeon');
+    assert.equal(
+        GlobalState.pendingWorld.get(7202)?.syncAnchorToken,
+        leader.token,
+        'server should still store the shared dungeon anchor internally'
+    );
     assert.equal(
         GlobalState.transferTokenAliases.get(follower.token),
         7202,
@@ -614,7 +621,7 @@ function testGameLoginAnchorTokenResolvesPartyDungeonPendingTransfer(): void {
     GlobalState.pendingExtended.set(pendingToken, false);
 
     const resolved = (CharacterHandler as any).resolvePendingGameLogin(client as never, anchorToken);
-    assert.ok(resolved, 'game login should resolve the anchor token sent in EnterWorld');
+    assert.ok(resolved, 'game login should still support legacy anchor-token dungeon transfers');
     assert.equal(resolved.token, pendingToken, 'anchor login token should map to the joiner pending transfer token');
     assert.equal(resolved.entry.character.name, character.name);
     assert.equal(resolved.source, `sync-anchor:${anchorToken}->${pendingToken}`);
@@ -3046,7 +3053,7 @@ async function main(): Promise<void> {
         GlobalState.transferTokenAliases.clear();
         GlobalState.partyByMember.clear();
 
-        await testPartyDungeonTransferEnterWorldUsesAnchorToken();
+        await testPartyDungeonTransferEnterWorldKeepsPlayerToken();
 
         GlobalState.sessionsByToken.clear();
         GlobalState.sessionsByUserId.clear();

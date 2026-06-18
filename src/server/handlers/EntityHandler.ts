@@ -1025,7 +1025,7 @@ export class EntityHandler {
 
         const team = Number(entity?.team ?? 0);
         return (
-            (team === 2 || team === 3) &&
+            team === 3 &&
             EntityHandler.usesClientSpawn(levelName) &&
             !LevelConfig.isDungeonLevel(levelName)
         );
@@ -1049,7 +1049,8 @@ export class EntityHandler {
 
         const team = Number(entity?.team ?? 0);
         if (team === 2) {
-            return LevelConfig.isDungeonLevel(levelName);
+            return LevelConfig.isDungeonLevel(levelName) ||
+                (EntityHandler.usesClientSpawn(levelName) && !LevelConfig.isDungeonLevel(levelName));
         }
 
         if (team === 3) {

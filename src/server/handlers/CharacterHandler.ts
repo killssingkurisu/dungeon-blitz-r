@@ -1096,11 +1096,11 @@ export class CharacterHandler {
         const runtimeBaseLevel = levelSpec.baseId;
 
         const pendingEntry = GlobalState.pendingWorld.get(token);
-        const resolvedTransferToken = pendingEntry?.syncAnchorToken || token;
+        const sharedDungeonAnchorToken = pendingEntry?.syncAnchorToken || token;
         const momentParams = DungeonEntryDisplay.buildMomentParams(currentLevelName, isHard ? "Hard" : "");
 
         const pkt = WorldEnter.buildEnterWorldPacket(
-            resolvedTransferToken, // Ensure Flash client uses the Host's token for Room Event Generation Offset
+            token,
             0, "", false, 0, 0,
             Config.HOST,
             Config.PORTS[0],
@@ -1118,7 +1118,8 @@ export class CharacterHandler {
         );
 
         DebugLogger.logProgress('EnterWorld:initialPacket', client, char, {
-            transferToken: resolvedTransferToken,
+            transferToken: token,
+            syncAnchorToken: sharedDungeonAnchorToken !== token ? sharedDungeonAnchorToken : undefined,
             targetLevel: currentLevelName,
             targetSwf: levelSpec.swf,
             previousLevel: previousLevelName,
